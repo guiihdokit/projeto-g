@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vitrine Responsiva</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-4">
+
+<h1 class="text-2xl font-bold mb-4 text-center">Vitrine de Produtos</h1>
+
+<div id="productGrid" class="grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"></div>
+
+<h2 class="text-xl font-bold mt-6 mb-2">Carrinho</h2>
+<div id="cart" class="bg-white p-4 rounded-lg shadow-md"></div>
+<p id="cartTotal" class="font-bold mt-2"></p>
+<button id="checkout" class="bg-green-500 text-white px-4 py-2 rounded-lg mt-2 w-full hover:bg-green-600">Finalizar Compra</button>
+
+<script>
+let products = JSON.parse(localStorage.getItem('products')) || [];
+let cart = [];
+
+// Render produtos
+function renderProducts(){
+  const grid = document.getElementById('productGrid');
+  grid.innerHTML = '';
+  products.forEach((p, idx)=>{
+    const card = document.createElement('div');
+    card.className='bg-white p-4 rounded-lg shadow-md flex flex-col items-center';
+
+    const img = document.createElement('img');
+    img.src = p.images[0] || '';
+    img.className='w-32 h-32 object-cover mb-2 rounded';
+    card.appendChild(img);
+
+    card.innerHTML+=`
+      <h3 class="font-semibold text-center">${p.name}</h3>
+      <p class="text-green-600 font-bold mb-1">R$ ${p.price}</p>
+      <p class="mb-1">Estoque: ${p.quantity}</p>
+    `;
+
+    // Tamanho
+    const sizeSelect = document.createElement('select');
+    sizeSelect.className='border p-1 mb-1 rounded w-full';
+    p.sizes.forEach(s=>{ const opt=document.createElement('option'); opt.value=s; opt.innerText=s; sizeSelect.appendChild(opt); });
+    card.appendChild(sizeSelect);
+
+    // Cor
+    const colorSelect = document.createElement('select');
+    colorSelect.className='border p-1 mb-1 rounded w-full';
+    p.colors.forEach(c=>{ const opt=document.createElement('option'); opt.value=c; opt.innerText=c; colorSelect.appendChild(opt); });
+    card.appendChild(colorSelect);
+
+    // Quantidade para comprar
+    const qtyInput = document.createElement('input');
+    qtyInput.type='number'; qtyInput.min=1; qtyInput.max=p.quantity; qtyInput.value=1;
+    qtyInput.className='border p-1 mb-2 rounded w-full';
+    card.appendChild(qtyInput);
+
+    // Botão adicionar ao carrinho
+    const btn = document.createElement('button');
+    btn.className='w-full bg-blue-500 text-white p-2 rounded-lg hover:bg-blue-600';
+    btn.innerText='Adicionar ao Carrinho';
+    btn.onclick=()=>{
+      const qty = parseInt(qtyInput.value);
+      if(qty > p.quantity){ alert('Quantidade maior que o estoque'); return; }
+      const selected = {
+        index: idx,
+        name: p.name,
+        price: parseFloat(p.price),
+        size: sizeSelect.value,
+        color: colorSelect.value,
+        quantity: qty
+      };
+      cart.push(selected);
+      p.quantity -= qty; // Atualiza estoque
+      localStorage.setItem('products', JSON.stringify(products));
+      renderProducts();
+      renderCart();
+    };
+    card.appendChild(btn);
+
+    grid.appendChild(card);
+  });
+}
+
+// Render carrinho
+function renderCart(){
+  const cartDiv = document.getElementById('cart');
+  cartDiv.innerHTML='';
+  let total=0;
+  cart.forEach((item, idx)=>{
+    const div = document.createElement('div');
+    div.className='flex justify-between mb-1';
+    div.innerHTML=`${item.name} (${item.size}/${item.color}) x ${item.quantity} - R$ ${(item.price*item.quantity).toFixed(2)}
+      <button class="text-red-500" onclick="removeFromCart(${idx})">Remover</button>`;
+    cartDiv.appendChild(div);
+    total+=item.price*item.quantity;
+  });
+  document.getElementById('cartTotal').innerText='Total: R$ '+total.toFixed(2);
+}
+
+// Remover do carrinho
+function removeFromCart(idx){
+  const item = cart[idx];
+  products[item.index].quantity += item.quantity; // devolve estoque
+  localStorage.setItem('products', JSON.stringify(products));
+  cart.splice(idx,1);
+  renderProducts();
+  renderCart();
+}
+
+// Finalizar compra
+document.getElementById('checkout').addEventListener('click', ()=>{
+  if(cart.length===0){ alert('Carrinho vazio'); return; }
+  cart=[]; // limpa carrinho
+  renderCart();
+  alert('Compra finalizada!');
+});
+
+// Inicial
+renderProducts();
+renderCart();
+</script>
+
+</body>
+</html>
